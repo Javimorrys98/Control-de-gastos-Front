@@ -227,7 +227,8 @@ const toggleAllSheets = () => {
         <button
           v-if="multiSelectDownloadMode"
           type="button"
-          class="absolute left-0 top-1/2 h-10 -translate-y-1/2 rounded-lg bg-[#9B83B5] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#826B9A] cursor-pointer"
+          :disabled="!selectedSheetIds.length"
+          class="absolute left-0 top-1/2 h-10 -translate-y-1/2 rounded-lg bg-[#9B83B5] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#826B9A] cursor-pointer disabled:cursor-not-allowed disabled:bg-[#D8D5DC] disabled:text-[#77727C] disabled:opacity-100 disabled:hover:bg-[#D8D5DC]"
           @click="openSelectedDownloadConfirmation"
         >
           Descargar
