@@ -3,6 +3,7 @@ interface Props {
   showModal: boolean
   title: string
   message: string
+  okButtonText: string
 }
 
 defineProps<Props>()
@@ -39,7 +40,7 @@ const emits = defineEmits(['confirm', 'cancel'])
           @click="$emit('confirm')"
           class="card bg-[#9B83B5] hover:bg-[#826B9A] transition-colors cursor-pointer shadow-sm flex items-center justify-center px-3 py-1 rounded-lg text-white font-semibold"
         >
-          Eliminar
+          {{ okButtonText }}
         </button>
       </div>
     </div>

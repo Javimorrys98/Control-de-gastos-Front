@@ -5,6 +5,7 @@ import { useUserStore } from '@/stores/user.store'
 
 import SheetAPI from '@/api/SheetAPI'
 import ExpenseAPI from '@/api/ExpenseAPI'
+import UserAPI from '@/api/UserAPI'
 import { toast } from 'vue3-toastify'
 
 import NewSheetModal from '@/modules/home/components/NewSheetModal.vue'
@@ -15,6 +16,7 @@ import AddButton from '@/modules/common/components/AddButton.vue'
 const userStore = useUserStore()
 
 const showModalConfirmation = ref(false)
+const showModalDownloadConfirmation = ref(false)
 const selectedSheetId = ref<string>('')
 
 const showNewSheetModal = ref(false)
@@ -74,11 +76,51 @@ const openRemoveConfirmation = (sheetId: string) => {
   showModalConfirmation.value = true
 }
 
+const openDownloadConfirmation = (sheetId: string) => {
+  selectedSheetId.value = sheetId
+  showModalDownloadConfirmation.value = true
+}
+
 const removeSheet = async () => {
   await SheetAPI.removeSheet(selectedSheetId.value)
   await userStore.getUserSheets()
   showModalConfirmation.value = false
   selectedSheetId.value = ''
+}
+
+const downloadSheet = async () => {
+  const userId = userStore.user?._id
+  if (!userId) {
+    toast('No se pudo identificar al usuario.', {
+      autoClose: 2000,
+      type: 'error',
+    })
+    return
+  }
+
+  const selectedSheetName = userStore.userSheets.find(
+    (sheet) => sheet._id === selectedSheetId.value,
+  )?.name
+
+  try {
+    const { data } = await UserAPI.downloadUserSheet(userId, selectedSheetId.value)
+    const pdfUrl = URL.createObjectURL(data)
+    const link = document.createElement('a')
+    link.href = pdfUrl
+    link.download = `Hoja-de-gastos-${selectedSheetName}-${selectedSheetId.value}.pdf`
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000)
+    showModalDownloadConfirmation.value = false
+    selectedSheetId.value = ''
+  } catch (error) {
+    toast('Error al descargar la hoja de gastos.', {
+      autoClose: 2000,
+      type: 'error',
+    })
+    console.error(error)
+  }
 }
 </script>
 
@@ -91,7 +133,7 @@ const removeSheet = async () => {
         class="grid w-full gap-4"
         :class="'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mt-10'"
       >
-        <SheetCard :sheets="userStore.userSheets" @removeSheet="openRemoveConfirmation" />
+        <SheetCard :sheets="userStore.userSheets" @removeSheet="openRemoveConfirmation" @downloadSheet="openDownloadConfirmation"/>
       </div>
     </div>
     <VueSpinnerDots v-else-if="userStore.loading" class="mt-10" />
@@ -109,8 +151,17 @@ const removeSheet = async () => {
     :showModal="showModalConfirmation"
     title="Eliminar hoja de gastos"
     message="¿Estás seguro de que quieres eliminar esta hoja?"
+    okButtonText="Eliminar"
     @confirm="removeSheet"
     @cancel="showModalConfirmation = false"
+  />
+  <ConfirmationModal
+    :showModal="showModalDownloadConfirmation"
+    title="Descargar hoja de gastos"
+    message="¿Estás seguro de que quieres descargar esta hoja?"
+    okButtonText="Descargar"
+    @confirm="downloadSheet"
+    @cancel="showModalDownloadConfirmation = false"
   />
 </template>
 

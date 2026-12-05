@@ -85,6 +85,7 @@ const removeCategory = async () => {
     :showModal="showModalConfirmation"
     title="Eliminar esta categoría"
     message="¿Estás seguro de que quieres eliminar esta categoría?"
+    okButtonText="Eliminar"
     @confirm="removeCategory"
     @cancel="showModalConfirmation = false"
   />

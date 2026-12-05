@@ -85,6 +85,7 @@ const removePayer = async () => {
     :showModal="showModalConfirmation"
     title="Eliminar este pagador"
     message="¿Estás seguro de que quieres eliminar este pagador?"
+    okButtonText="Eliminar"
     @confirm="removePayer"
     @cancel="showModalConfirmation = false"
   />

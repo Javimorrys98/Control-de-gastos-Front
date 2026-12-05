@@ -97,6 +97,7 @@ const removeTemplate = async () => {
     :showModal="showModalConfirmation"
     title="Eliminar esta plantilla"
     message="¿Estás seguro de que quieres eliminar esta plantilla?"
+    okButtonText="Eliminar"
     @confirm="removeTemplate"
     @cancel="showModalConfirmation = false"
   />

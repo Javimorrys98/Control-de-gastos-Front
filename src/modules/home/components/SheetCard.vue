@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import TrashIcon from '@/modules/common/icons/TrashIcon.vue'
+import DownloadIcon from '@/modules/common/icons/DownloadIcon.vue'
 import type { Sheet } from '@/modules/common/interfaces/sheet.interface'
 
 interface Props {
@@ -8,10 +9,14 @@ interface Props {
 
 defineProps<Props>()
 
-const emits = defineEmits(['remove-sheet'])
+const emits = defineEmits(['remove-sheet', 'download-sheet'])
 
-const handleClick = (sheetId: string) => {
+const handleRemoveClick = (sheetId: string) => {
   emits('remove-sheet', sheetId)
+}
+
+const handleDownloadClick = (sheetId: string) => {
+  emits('download-sheet', sheetId)
 }
 </script>
 
@@ -30,7 +35,13 @@ const handleClick = (sheetId: string) => {
     </RouterLink>
     <div
       class="h-15 w-20 bg-[#826B9A] flex justify-center items-center opacity-0 remove-btn group-hover:opacity-100 hover:bg-[#C5B6D4]"
-      @click.stop="handleClick(sheet._id)"
+      @click.stop="handleDownloadClick(sheet._id)"
+    >
+      <DownloadIcon />
+    </div>
+    <div
+      class="h-15 w-20 bg-[#826B9A] flex justify-center items-center opacity-0 remove-btn group-hover:opacity-100 hover:bg-[#C5B6D4]"
+      @click.stop="handleRemoveClick(sheet._id)"
     >
       <TrashIcon />
     </div>

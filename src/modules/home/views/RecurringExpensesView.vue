@@ -109,6 +109,7 @@ const removeRecurringExpense = async () => {
     :showModal="showModalConfirmation"
     title="Eliminar este gasto recurrente"
     message="¿Estás seguro de que quieres eliminar este gasto recurrente?"
+    okButtonText="Eliminar"
     @confirm="removeRecurringExpense"
     @cancel="showModalConfirmation = false"
   />

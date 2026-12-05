@@ -205,6 +205,7 @@ const openRemoveConfirmation = (expenseId: string) => {
       :showModal="showModalConfirmation"
       title="Eliminar gasto fijo"
       message="¿Estás seguro de que quieres eliminar este gasto?"
+      okButtonText="Eliminar"
       @confirm="deleteFixedExpense"
       @cancel="showModalConfirmation = false"
     />

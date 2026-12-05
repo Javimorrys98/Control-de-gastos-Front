@@ -28,4 +28,7 @@ export default {
   getUserIncomes(userId: string, sheetId: string) {
     return api.get(`/users/${userId}/${sheetId}/incomes`)
   },
+  downloadUserSheet(userId: string, sheetId: string) {
+    return api.get(`/users/${userId}/${sheetId}/download`, { responseType: 'blob' })
+  }
 }

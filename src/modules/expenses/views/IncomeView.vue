@@ -136,6 +136,7 @@ const openRemoveConfirmation = (incomeId: string) => {
       :showModal="showModalConfirmation"
       title="Eliminar ingreso"
       message="¿Estás seguro de que quieres eliminar este ingreso?"
+      okButtonText="Eliminar"
       @confirm="deleteIncome"
       @cancel="showModalConfirmation = false"
     />
