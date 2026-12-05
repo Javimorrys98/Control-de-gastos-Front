@@ -4,6 +4,7 @@ interface Props {
   title: string
   message: string
   okButtonText: string
+  confirmDisabled?: boolean
 }
 
 defineProps<Props>()
@@ -38,7 +39,8 @@ const emits = defineEmits(['confirm', 'cancel'])
         </button>
         <button
           @click="$emit('confirm')"
-          class="card bg-[#9B83B5] hover:bg-[#826B9A] transition-colors cursor-pointer shadow-sm flex items-center justify-center px-3 py-1 rounded-lg text-white font-semibold"
+          :disabled="confirmDisabled"
+          class="card bg-[#9B83B5] hover:bg-[#826B9A] transition-colors cursor-pointer shadow-sm flex items-center justify-center px-3 py-1 rounded-lg text-white font-semibold disabled:cursor-not-allowed disabled:opacity-50"
         >
           {{ okButtonText }}
         </button>
