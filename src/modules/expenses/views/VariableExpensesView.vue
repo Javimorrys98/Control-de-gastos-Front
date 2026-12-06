@@ -20,8 +20,23 @@ const userStore = useUserStore()
 const expenseStore = useExpenseStore()
 const route = useRoute()
 const sheetId = route.params.id as string
+const columnPreferences = ref({
+  hideDate: false,
+  hideDescription: false,
+  hideCategory: false,
+  hidePayer: false,
+  hideAmount: false,
+  hideActions: false,
+})
 
 onMounted(async () => {
+  try {
+    Object.assign(
+      columnPreferences.value,
+      JSON.parse(localStorage.getItem('settings.columnPreferences') ?? '{}'),
+    )
+  } catch {}
+
   userStore.setActiveSheetId(sheetId)
   await expenseStore.getUserVariableExpenses()
 
@@ -66,59 +81,66 @@ const openRemoveConfirmation = (expenseId: string) => {
 <template>
   <div class="flex flex-col w-full">
     <h1 class="text-3xl font-bold mx-3 my-8">Gastos variables</h1>
-    <main v-if="expenseStore.variableExpenses.length" class="flex justify-between max-h-[75vh]">
-      <div class="overflow-x-auto overflow-y-auto w-3/4 mr-3">
+    <main
+      v-if="expenseStore.variableExpenses.length"
+      class="max-h-[75vh]"
+      :class="!columnPreferences.hideAmount && (!columnPreferences.hideCategory || !columnPreferences.hidePayer) ? 'flex justify-between' : 'block'"
+    >
+      <div
+        class="overflow-x-auto overflow-y-auto"
+        :class="!columnPreferences.hideAmount && (!columnPreferences.hideCategory || !columnPreferences.hidePayer) ? 'mr-3 w-3/4' : 'w-full'"
+      >
         <table class="table">
           <!-- head -->
           <thead class="bg-[#9B83B5] sticky top-0 z-10">
             <tr>
-              <th>
+              <th v-if="!columnPreferences.hideDate">
                 <span class="flex gap-2"
                   >Fecha<SortIcon
                     class="cursor-pointer"
                     @click="expenseStore.sortExpenses('variableExpenses', 'date')"
                 /></span>
               </th>
-              <th>
+              <th v-if="!columnPreferences.hideDescription">
                 <span class="flex gap-2"
                   >Concepto<SortIcon
                     class="cursor-pointer"
                     @click="expenseStore.sortExpenses('variableExpenses', 'description')"
                 /></span>
               </th>
-              <th>
+              <th v-if="!columnPreferences.hideCategory">
                 <span class="flex gap-2"
                   >Categoría<SortIcon
                     class="cursor-pointer"
                     @click="expenseStore.sortExpenses('variableExpenses', 'category')"
                 /></span>
               </th>
-              <th>
+              <th v-if="!columnPreferences.hidePayer">
                 <span class="flex gap-2"
                   >Pagador<SortIcon
                     class="cursor-pointer"
                     @click="expenseStore.sortExpenses('variableExpenses', 'payer')"
                 /></span>
               </th>
-              <th>
+              <th v-if="!columnPreferences.hideAmount">
                 <span class="flex gap-2"
                   >Importe<SortIcon
                     class="cursor-pointer"
                     @click="expenseStore.sortExpenses('variableExpenses', 'amount')"
                 /></span>
               </th>
-              <th>Acciones</th>
+              <th v-if="!columnPreferences.hideActions">Acciones</th>
             </tr>
           </thead>
           <tbody>
             <!-- row 1 -->
-            <tr v-for="expense in expenseStore.variableExpenses" class="hover:bg-base-300">
-              <td>{{ formatDate(expense.date) }}</td>
-              <td>{{ expense.description }}</td>
-              <td>{{ expense.category?.name }}</td>
-              <td>{{ expense.payer?.name }}</td>
-              <td>{{ formatCurrency(expense.amount) }}</td>
-              <td class="flex">
+            <tr v-for="expense in expenseStore.variableExpenses" :key="expense._id" class="hover:bg-base-300">
+              <td v-if="!columnPreferences.hideDate">{{ formatDate(expense.date) }}</td>
+              <td v-if="!columnPreferences.hideDescription">{{ expense.description }}</td>
+              <td v-if="!columnPreferences.hideCategory">{{ expense.category?.name }}</td>
+              <td v-if="!columnPreferences.hidePayer">{{ expense.payer?.name }}</td>
+              <td v-if="!columnPreferences.hideAmount">{{ formatCurrency(expense.amount) }}</td>
+              <td v-if="!columnPreferences.hideActions" class="flex">
                 <!-- <button
                   @click=""
                   class="rounded-full hover:bg-gray-300 transition-colors p-1 cursor-pointer"
@@ -136,20 +158,24 @@ const openRemoveConfirmation = (expenseId: string) => {
           </tbody>
           <tfoot class="bg-[#9B83B5] sticky bottom-0 z-10">
             <tr class="font-bold">
-              <td>Total:</td>
-              <td></td>
-              <td></td>
-              <td></td>
-              <td>{{ formatCurrency(expenseStore.totalVariableExpenses) }}</td>
-              <td></td>
+              <td v-if="!columnPreferences.hideDate">Total:</td>
+              <td v-if="!columnPreferences.hideDescription"></td>
+              <td v-if="!columnPreferences.hideCategory"></td>
+              <td v-if="!columnPreferences.hidePayer"></td>
+              <td v-if="!columnPreferences.hideAmount">{{ formatCurrency(expenseStore.totalVariableExpenses) }}</td>
+              <td v-if="!columnPreferences.hideActions"></td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <aside class="overflow-x-auto overflow-y-auto w-1/4">
+      <aside
+        v-if="!columnPreferences.hideAmount && (!columnPreferences.hideCategory || !columnPreferences.hidePayer)"
+        class="w-1/4 overflow-x-auto overflow-y-auto"
+      >
         <table class="table">
           <tbody>
-            <tr v-for="category in expenseStore.uniqueVariableCategories" class="hover:bg-base-300">
+            <template v-if="!columnPreferences.hideCategory">
+            <tr v-for="category in expenseStore.uniqueVariableCategories" :key="category._id" class="hover:bg-base-300">
               <td>
                 Total variable pagado <span class="font-semibold">{{ category.name }}:</span>
               </td>
@@ -157,17 +183,16 @@ const openRemoveConfirmation = (expenseId: string) => {
                 {{
                   formatCurrency(
                     expenseStore.variableExpenses
-                      .filter((expense) => expense.category._id === category._id)
+                      .filter((expense) => expense.category?._id === category._id)
                       .map((expense) => expense.amount)
                       .reduce((acc, amount) => acc + amount, 0),
                   )
                 }}
               </td>
             </tr>
-            <tr
-              v-for="payer in expenseStore.uniqueVariablePayers"
-              class="bg-base-300 hover:bg-base-200"
-            >
+            </template>
+            <template v-if="!columnPreferences.hidePayer">
+            <tr v-for="payer in expenseStore.uniqueVariablePayers" :key="payer._id" class="bg-base-300 hover:bg-base-200">
               <td>
                 Total variable pagado <span class="font-semibold">{{ payer.name }}:</span>
               </td>
@@ -175,13 +200,14 @@ const openRemoveConfirmation = (expenseId: string) => {
                 {{
                   formatCurrency(
                     expenseStore.variableExpenses
-                      .filter((expense) => expense.payer._id === payer._id)
+                      .filter((expense) => expense.payer?._id === payer._id)
                       .map((expense) => expense.amount)
                       .reduce((acc, amount) => acc + amount, 0),
                   )
                 }}
               </td>
             </tr>
+            </template>
           </tbody>
         </table>
       </aside>

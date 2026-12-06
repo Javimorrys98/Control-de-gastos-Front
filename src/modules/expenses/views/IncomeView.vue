@@ -20,8 +20,20 @@ const userStore = useUserStore()
 const expenseStore = useExpenseStore()
 const route = useRoute()
 const sheetId = route.params.id as string
+const columnPreferences = ref({
+  hideDescription: false,
+  hideAmount: false,
+  hideActions: false,
+})
 
 onMounted(async () => {
+  try {
+    Object.assign(
+      columnPreferences.value,
+      JSON.parse(localStorage.getItem('settings.columnPreferences') ?? '{}'),
+    )
+  } catch {}
+
   userStore.setActiveSheetId(sheetId)
   await expenseStore.getUserIncomes()
 
@@ -70,29 +82,29 @@ const openRemoveConfirmation = (incomeId: string) => {
           <!-- head -->
           <thead class="bg-[#9B83B5] sticky top-0 z-10">
             <tr>
-              <th>
+              <th v-if="!columnPreferences.hideDescription">
                 <span class="flex gap-2"
                   >Concepto<SortIcon
                     class="cursor-pointer"
                     @click="expenseStore.sortExpenses('incomes', 'description')"
                 /></span>
               </th>
-              <th>
+              <th v-if="!columnPreferences.hideAmount">
                 <span class="flex gap-2"
                   >Importe<SortIcon
                     class="cursor-pointer"
                     @click="expenseStore.sortExpenses('incomes', 'amount')"
                 /></span>
               </th>
-              <th>Acciones</th>
+              <th v-if="!columnPreferences.hideActions">Acciones</th>
             </tr>
           </thead>
           <tbody>
             <!-- row 1 -->
-            <tr v-for="income in expenseStore.incomes" class="hover:bg-base-300">
-              <td>{{ income.description }}</td>
-              <td>{{ formatCurrency(income.amount) }}</td>
-              <td class="flex">
+            <tr v-for="income in expenseStore.incomes" :key="income._id" class="hover:bg-base-300">
+              <td v-if="!columnPreferences.hideDescription">{{ income.description }}</td>
+              <td v-if="!columnPreferences.hideAmount">{{ formatCurrency(income.amount) }}</td>
+              <td v-if="!columnPreferences.hideActions" class="flex">
                 <!-- <button
                   @click=""
                   class="rounded-full hover:bg-gray-300 transition-colors p-1 cursor-pointer"
@@ -110,11 +122,12 @@ const openRemoveConfirmation = (incomeId: string) => {
           </tbody>
           <tfoot class="bg-[#9B83B5] sticky bottom-0 z-10">
             <tr>
-              <td>Total:</td>
-              <td>
+              <td v-if="!columnPreferences.hideDescription">Total:</td>
+              <td v-if="!columnPreferences.hideAmount">
+                <span v-if="columnPreferences.hideDescription">Total: </span>
                 {{ formatCurrency(expenseStore.totalIncomes) }}
               </td>
-              <td></td>
+              <td v-if="!columnPreferences.hideActions"></td>
             </tr>
           </tfoot>
         </table>

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import LogoutIcon from '@/modules/common/icons/LogoutIcon.vue'
+import SettingsIcon from '@/modules/common/icons/SettingsIcon.vue'
 
 defineEmits(['logout'])
 </script>
@@ -54,8 +55,17 @@ defineEmits(['logout'])
         >
           Gastos recurrentes
         </RouterLink>
+        <RouterLink
+          :to="{ name: 'settings' }"
+          class="h-full flex items-center hover:bg-gray-300 w-13 cursor-pointer transition-colors justify-center"
+          :class="{
+            ' font-semibold border-b-2 border-[#826B9A] bg-gray-300': $route.name === 'settings',
+          }"
+        >
+          <SettingsIcon />
+        </RouterLink>
         <button
-          class="cursor-pointer bg-transparent hover:bg-gray-300 transition-colors h-full w-15 flex items-center justify-center"
+          class="cursor-pointer bg-transparent hover:bg-gray-300 transition-colors h-full w-13 flex items-center justify-center"
           @click="$emit('logout')"
         >
           <LogoutIcon />

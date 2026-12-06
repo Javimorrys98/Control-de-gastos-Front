@@ -37,6 +37,11 @@ const router = createRouter({
           name: 'recurring-expenses',
           component: () => import('@/modules/home/views/RecurringExpensesView.vue'),
         },
+        {
+          path: 'settings',
+          name: 'settings',
+          component: () => import('@/modules/home/views/SettingsView.vue'),
+        },
       ],
     },
     {
