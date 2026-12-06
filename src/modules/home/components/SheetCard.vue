@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { onUnmounted, ref } from 'vue'
+
 import TrashIcon from '@/modules/common/icons/TrashIcon.vue'
 import DownloadIcon from '@/modules/common/icons/DownloadIcon.vue'
 import type { Sheet } from '@/modules/common/interfaces/sheet.interface'
@@ -15,6 +17,51 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emits = defineEmits(['remove-sheet', 'download-sheet', 'toggle-sheet-selection'])
+const compactTitleIds = ref<string[]>([])
+const titleElements = new Map<string, HTMLElement>()
+const textMeasureContext =
+  typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d')
+
+const updateTitleSize = (element: HTMLElement) => {
+  const sheetId = element.dataset.sheetId
+  if (!sheetId || !textMeasureContext) return
+
+  const styles = getComputedStyle(element)
+  textMeasureContext.font = `700 20px ${styles.fontFamily}`
+  const isTooWide =
+    textMeasureContext.measureText(element.textContent || '').width > element.clientWidth
+  const isCompact = compactTitleIds.value.includes(sheetId)
+
+  if (isTooWide && !isCompact) {
+    compactTitleIds.value = [...compactTitleIds.value, sheetId]
+  } else if (!isTooWide && isCompact) {
+    compactTitleIds.value = compactTitleIds.value.filter((id) => id !== sheetId)
+  }
+}
+
+const titleResizeObserver =
+  typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver((entries) => {
+        entries.forEach((entry) => updateTitleSize(entry.target as HTMLElement))
+      })
+
+const setTitleElement = (sheetId: string, element: unknown) => {
+  const previousElement = titleElements.get(sheetId)
+  if (previousElement) titleResizeObserver?.unobserve(previousElement)
+
+  if (typeof HTMLElement !== 'undefined' && element instanceof HTMLElement) {
+    element.dataset.sheetId = sheetId
+    titleElements.set(sheetId, element)
+    titleResizeObserver?.observe(element)
+    updateTitleSize(element)
+  } else {
+    titleElements.delete(sheetId)
+    compactTitleIds.value = compactTitleIds.value.filter((id) => id !== sheetId)
+  }
+}
+
+onUnmounted(() => titleResizeObserver?.disconnect())
 
 const handleRemoveClick = (sheetId: string) => {
   emits('remove-sheet', sheetId)
@@ -41,7 +88,7 @@ const handleSelectionChange = (event: Event, sheetId: string) => {
   <div
     v-for="sheet in sheets"
     :key="'sheet' + sheet._id"
-    class="card flex flex-row items-center justify-between overflow-hidden rounded-lg shadow-sm transition-colors group"
+    class="card group relative flex min-h-15 flex-row items-center justify-between overflow-hidden rounded-lg shadow-sm transition-colors"
     :class="[
       multiSelectDownloadMode
         ? selectedSheetIds.includes(sheet._id)
@@ -65,21 +112,26 @@ const handleSelectionChange = (event: Event, sheetId: string) => {
       </span>
     </template>
     <template v-else>
-      <RouterLink :to="`/${sheet._id}`" class="h-10 w-20"></RouterLink>
       <RouterLink
         :to="`/${sheet._id}`"
-        class="flex h-full w-full items-center justify-center truncate overflow-hidden whitespace-nowrap text-center text-xl font-bold text-white"
+        class="flex min-h-15 w-full items-center justify-center px-4 py-4 text-center font-bold text-white"
       >
-        {{ sheet.name }}
+        <span
+          :ref="(element) => setTitleElement(sheet._id, element)"
+          class="w-full whitespace-normal break-words"
+          :class="compactTitleIds.includes(sheet._id) ? 'text-md leading-tight' : 'text-xl'"
+        >
+          {{ sheet.name }}
+        </span>
       </RouterLink>
       <div
-        class="remove-btn flex h-15 w-20 items-center justify-center bg-[#826B9A] opacity-0 group-hover:opacity-100 hover:bg-[#C5B6D4] cursor-pointer"
+        class="remove-btn invisible absolute inset-y-0 right-12 z-10 flex w-12 items-center justify-center bg-[#826B9A] opacity-0 group-hover:visible group-hover:opacity-100 hover:bg-[#C5B6D4] cursor-pointer"
         @click.stop="handleDownloadClick(sheet._id)"
       >
         <DownloadIcon />
       </div>
       <div
-        class="remove-btn flex h-15 w-20 items-center justify-center bg-[#826B9A] opacity-0 group-hover:opacity-100 hover:bg-[#C5B6D4] cursor-pointer"
+        class="remove-btn invisible absolute inset-y-0 right-0 z-10 flex w-12 items-center justify-center bg-[#826B9A] opacity-0 group-hover:visible group-hover:opacity-100 hover:bg-[#C5B6D4] cursor-pointer"
         @click.stop="handleRemoveClick(sheet._id)"
       >
         <TrashIcon />
